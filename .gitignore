@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.env
+.DS_Store
+
+logs/*
+!logs/.gitkeep
+
+chroma_store/*
+!chroma_store/.gitkeep
