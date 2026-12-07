@@ -10,3 +10,5 @@ logs/*
 
 chroma_store/*
 !chroma_store/.gitkeep
+*.ipynb
+.venv/
