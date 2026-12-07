@@ -1,2 +1,48 @@
-# zomato-order-intelligence
-zomato order intelligence platform - AI/ML capstone project
+# Zomato Order Intelligence Platform
+
+Capstone project: delivery-time prediction, cancellation risk, customer intelligence,
+a support assistant and a served API, built on synthetic data.
+
+## Data
+
+Create the data from the repository root:
+
+    python data/generate_data.py
+
+Expected output: 12,400 order rows (12,000 unique, 400 duplicates), cancel rate 0.0653,
+240 restaurants, 1,800 customers, 19,694 interactions, 600 tickets, 18 docs, 16 golden questions.
+
+### Data dictionary: orders.csv (raw, deliberately dirty)
+
+| Column | Meaning |
+|---|---|
+| order_id | Order identifier |
+| customer_id | Joins to customers.csv |
+| restaurant_id | Joins to restaurants.csv |
+| order_ts | Order time as text, in two formats (YYYY-MM-DD HH:MM and DD/MM/YYYY HH:MM) |
+| city | Customer city; inconsistent case, stray spaces and the spelling "Bangalore" |
+| items | Number of items in the order |
+| order_value_inr | Basket value in Indian Rupees; some rows stored as text like "INR 1,240" |
+| distance_km | Restaurant-to-customer distance in km |
+| prep_time_min | Kitchen preparation time in minutes |
+| rider_load | Orders already assigned to the rider |
+| weather | clear, rain, heavy_rain, or the text NA |
+| payment_mode | upi, card, cod or wallet |
+| promo_used | 1 if a promo code was used, else 0 |
+| delivery_time_min | Delivery time in minutes; target of Part B Stage 1 (ETA) |
+| cancelled | 1 if cancelled, else 0; target of Part B Stage 2 (cancellation risk) |
+| refund_issued | 1 if a refund was issued; recorded after the order outcome (leaky) |
+
+### Other files
+
+- **restaurants.csv**: restaurant_id, cuisine, rating, avg_prep_min, price_tier (1 to 3).
+- **customers.csv**: customer_id, city, monthly_orders, avg_order_value_inr, promo_share, late_night_share (three hidden behaviour segments; used in Part C).
+- **interactions.csv**: user_id, restaurant_id, rating (1 to 5). A separate rating panel; user_id is not customers.csv's customer_id.
+- **tickets.csv**: ticket_id, text, category (delivery_delay, refund, wrong_item, payment_failure, food_quality, account).
+- **help_center.json**: 18 policy documents (doc_id, text).
+- **golden_set.json**: 16 questions, each with the expected_doc_id that answers it.
+- **anomaly_truth.csv**: order_id of the 120 orders with an injected abnormal basket; used only to score anomaly detectors in Part C.
+
+## Environment
+
+Built and run in Google Colab (Python 3, CPU).
