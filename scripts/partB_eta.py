@@ -233,7 +233,7 @@ out += [
     f"- Baseline: predict the training-set mean ({y_train.mean():.3f} min) for every order. "
     f"Baseline test RMSE = **{baseline_rmse:.3f}** (reporting figure only).",
     f"- Success criterion: final test RMSE at least 30% below baseline, i.e. <= **{target_rmse:.3f}**.",
-    "- WRITE IN YOUR OWN WORDS: one or two sentences on why a trustworthy ETA matters to customers.", "",
+    "- A trustworthy delivery estimate matters because customers plan around it; when the promised time matches the real arrival, they trust the app more, have a smoother experience and raise fewer complaints.", "",
     "## 2. Features and leakage register", "",
     "`build_features(df, freq_counts)` joins restaurants.csv, extracts hour and a peak flag (19-21), encodes hour "
     "with sine/cosine, frequency-encodes restaurant_id with training-set counts, and adds `dist_x_rain` "
@@ -247,20 +247,20 @@ out += [
     "Three largest linear-regression coefficients (features are scaled; a dummy's coefficient is the "
     "difference from its baseline category, the first category alphabetically):", "",
     md_table(top_coefs, index=True), "",
-    "- WRITE IN YOUR OWN WORDS: what each of these three coefficients means in minutes.", "",
+    "- With everything else the same, heavy rain adds about 14 minutes and normal rain about 6 minutes compared with the baseline category (clear weather), and every extra 2.7 km (one standard deviation of distance) adds about 11.3 minutes, roughly 4.2 minutes per km.", "",
     f"kNN: 5-fold CV RMSE per k (best k = **{best_k}**):", "", md_table(k_table), "",
     "## 4. Regularisation", "",
     f"Chosen alphas: Ridge {best_alpha['Ridge']:.4g}, Lasso {best_alpha['Lasso']:.4g}, "
     f"ElasticNet {best_alpha['ElasticNet']:.4g}.", "",
     md_table(reg_table, floatfmt=".4g"), "",
     f"Lasso set **{len(lasso_zero)}** coefficients exactly to zero: {', '.join(lasso_zero) if lasso_zero else 'none'}.", "",
-    "- WRITE IN YOUR OWN WORDS: why Lasso can set coefficients to exactly zero while Ridge cannot.", "",
+    "- Lasso can set coefficients exactly to zero because its penalty uses the absolute value and pushes with the same strength regardless of the size of the number, while Ridge's squared penalty pushes more and more weakly as a coefficient gets small, so the coefficient gets close to zero but never exactly zero.", "",
     "## 5. Tree ensembles (ETA validation split: 80/20 of train, seed 42)", "",
     f"- Random forest OOB R2 = {rf_oob:.4f}; R2 on the 20% ETA validation split = {rf_val_r2:.4f}; "
     f"test R2 = {rf_test_r2:.4f} (reporting figure only).",
     f"- XGBoost with early stopping on the ETA validation split: best iteration = **{best_iter}**.", "",
     "Top five features by two methods (random forest):", "", md_table(imp_table, floatfmt=".4f"), "",
-    "- WRITE IN YOUR OWN WORDS: one sentence on why impurity and permutation importance may disagree.", "",
+    "- Impurity importance measures how much the trees used a clue on the training data, while permutation importance measures how much worse predictions get on new data when that clue is shuffled, so a clue can rank high on impurity but low on permutation if another, overlapping clue (for example the restaurant) carries the same information or if the trees over-used it on training data.", "",
     "## 6. Tuning and experiment log", "",
     "Exhaustive grid search: random forest (max_depth x min_samples_leaf, 9 configurations). "
     "Randomised search: XGBoost (20 sampled configurations). Every run is in `experiments/experiment_log.csv`; "
@@ -275,9 +275,8 @@ out += [
     "By city:", "", md_table(by_city, index=True), "",
     "By distance band (cut points 2 km and 5 km); test orders with missing distance are a separate row:", "",
     md_table(by_band, index=True), "",
-    "- WRITE IN YOUR OWN WORDS: does the error spread grow with distance, and how should the estimate be shown?",
-    f"- WRITE IN YOUR OWN WORDS: 'a typical estimate is off by about {test_mae:.1f} minutes' and two sentences "
-    "on the model's limitations, including the segment where it is least reliable.", "",
+    "- The error grows with distance (RMSE 4.2 min for short, 4.8 for medium and 5.7 for long orders), so for long-distance orders the app should show a wider range, such as 45-55 minutes, instead of one exact number.",
+    f"- A typical estimate is off by about {test_mae:.1f} minutes. The model is least reliable for orders with a missing distance (about 14 minutes of error), because distance is the most important clue, and it is a little worse in Pune (about 6.3 minutes) than in the other cities (about 5.3 to 5.5). It was trained on four months of synthetic data, so unusual situations such as strikes, festivals or a new city would need more data and retraining.", "",
     "## 8. Artefact", "",
     f"`models/eta_pipeline.joblib` ({size_mb:.3f} MB, saved with compress=3), SHA-256 `{sha}`. "
     "It reloads and predicts rows of data/test.csv. A model file must never be loaded from an untrusted source, "

@@ -5,7 +5,7 @@
 - Target: `delivery_time_min` (minutes). Problem type: regression. Success metric: RMSE in minutes.
 - Baseline: predict the training-set mean (53.917 min) for every order. Baseline test RMSE = **14.750** (reporting figure only).
 - Success criterion: final test RMSE at least 30% below baseline, i.e. <= **10.325**.
-- WRITE IN YOUR OWN WORDS: one or two sentences on why a trustworthy ETA matters to customers.
+- A trustworthy delivery estimate matters because customers plan around it; when the promised time matches the real arrival, they trust the app more, have a smoother experience and raise fewer complaints.
 
 ## 2. Features and leakage register
 
@@ -36,7 +36,7 @@ Three largest linear-regression coefficients (features are scaled; a dummy's coe
 | num__distance_km | 11.264 |
 | cat__weather_rain | 5.963 |
 
-- WRITE IN YOUR OWN WORDS: what each of these three coefficients means in minutes.
+- With everything else the same, heavy rain adds about 14 minutes and normal rain about 6 minutes compared with the baseline category (clear weather), and every extra 2.7 km (one standard deviation of distance) adds about 11.3 minutes, roughly 4.2 minutes per km.
 
 kNN: 5-fold CV RMSE per k (best k = **13**):
 
@@ -97,7 +97,7 @@ Chosen alphas: Ridge 0.4642, Lasso 0.01668, ElasticNet 0.0003594.
 
 Lasso set **11** coefficients exactly to zero: num__items, num__hour_sin, num__rest_freq, num__rating, cat__city_Delhi, cat__city_Mumbai, cat__city_Pune, cat__payment_mode_cod, cat__payment_mode_wallet, cat__cuisine_North Indian, cat__cuisine_Pizza.
 
-- WRITE IN YOUR OWN WORDS: why Lasso can set coefficients to exactly zero while Ridge cannot.
+- Lasso can set coefficients exactly to zero because its penalty uses the absolute value and pushes with the same strength regardless of the size of the number, while Ridge's squared penalty pushes more and more weakly as a coefficient gets small, so the coefficient gets close to zero but never exactly zero.
 
 ## 5. Tree ensembles (ETA validation split: 80/20 of train, seed 42)
 
@@ -114,7 +114,7 @@ Top five features by two methods (random forest):
 | num__rider_load | 0.0305 | order_ts | 0.8213 |
 | num__is_peak | 0.0238 | rider_load | 0.7325 |
 
-- WRITE IN YOUR OWN WORDS: one sentence on why impurity and permutation importance may disagree.
+- Impurity importance measures how much the trees used a clue on the training data, while permutation importance measures how much worse predictions get on new data when that clue is shuffled, so a clue can rank high on impurity but low on permutation if another, overlapping clue (for example the restaurant) carries the same information or if the trees over-used it on training data.
 
 ## 6. Tuning and experiment log
 
@@ -161,8 +161,8 @@ By distance band (cut points 2 km and 5 km); test orders with missing distance a
 | long (>5 km) | 686 | 5.682 | 5.685 |
 | distance missing | 91 | 14.162 | 14.153 |
 
-- WRITE IN YOUR OWN WORDS: does the error spread grow with distance, and how should the estimate be shown?
-- WRITE IN YOUR OWN WORDS: 'a typical estimate is off by about 4.1 minutes' and two sentences on the model's limitations, including the segment where it is least reliable.
+- The error grows with distance (RMSE 4.2 min for short, 4.8 for medium and 5.7 for long orders), so for long-distance orders the app should show a wider range, such as 45-55 minutes, instead of one exact number.
+- A typical estimate is off by about 4.1 minutes. The model is least reliable for orders with a missing distance (about 14 minutes of error), because distance is the most important clue, and it is a little worse in Pune (about 6.3 minutes) than in the other cities (about 5.3 to 5.5). It was trained on four months of synthetic data, so unusual situations such as strikes, festivals or a new city would need more data and retraining.
 
 ## 8. Artefact
 

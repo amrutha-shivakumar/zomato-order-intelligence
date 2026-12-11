@@ -53,3 +53,4 @@ Built and run in Google Colab (Python 3, CPU).
 |---|---|---|
 | 1 | `python data/generate_data.py` | orders.csv rows: 12400, unique 12000, duplicates 400; cancel rate 0.0653 |
 | 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | Cleaned row count: 11960; train 9568 / test 2392 |
+| 3 | `PYTHONPATH=. python scripts/partB_eta.py` | FINAL test RMSE 5.578 (62.2% below baseline 14.750); Lasso chosen |
