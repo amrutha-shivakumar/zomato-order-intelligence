@@ -1,0 +1,6 @@
+{
+ "threshold": 0.61,
+ "model": "e_xgboost_scale_pos_weight",
+ "cost_fn_inr": 120,
+ "cost_fp_inr": 15
+}
