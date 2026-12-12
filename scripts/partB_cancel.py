@@ -204,7 +204,7 @@ out += [
     "## 9. Framing and imbalance", "",
     "Positive class: `cancelled = 1`.", "", md_table(counts, index=True, floatfmt=".0f"), "",
     f"- 'Never cancelled' dummy accuracy on test: **{dummy_acc:.4f}**. No-skill PR-AUC (positive rate): **{noskill_prauc:.4f}**.",
-    "- WRITE IN YOUR OWN WORDS (two sentences): why accuracy and ROC-AUC are poor headline metrics here, and why PR-AUC is preferred.", "",
+    "- Accuracy is misleading because the 'never cancelled' model gets 93.4% accuracy but catches zero cancellations, and ROC-AUC also looks good because it rewards correctly handling the huge pile of normal orders, even when most alarms are false positives. PR-AUC is preferred because it only looks at the rare cancelled orders and our alarms (precision and recall), so it shows how useful the model really is for catching cancellations.", "",
     "## 10. Leakage audit", "",
     f"A logistic regression on only `refund_issued` and `delivery_time_min` reaches test ROC-AUC **{leak_auc:.4f}** "
     "(reporting figure). Both columns are only known after the order outcome, so they are removed; "
@@ -238,7 +238,7 @@ out += [
     "## 15. SHAP explanation (XGBoost, tree explainer)", "",
     "Global importance (mean absolute SHAP value, log-odds):", "", md_table(glob, index=True), "",
     *local_lines, "",
-    "- WRITE IN YOUR OWN WORDS: one plain sentence per order (3 sentences) explaining each prediction to an operations manager.", "",
+    "- Order 107570 is very likely to be cancelled (about 95%) because it is a long-distance order placed in heavy rain and paid by cash on delivery, which all push the risk up. Order 101224 has a medium risk of about 27%: the rider has few other orders and the order value is low, which lower the risk, and the only factor raising it is that the restaurant usually takes longer to cook. Order 104266 is very unlikely to be cancelled because the restaurant cooks fast, the rider is not busy and a promo code was used, which all bring the risk down.", "",
     "## 16. Saved artefacts", "",
     "`models/cancel_pipeline.joblib` (build_features is its first step) and `models/cancel_threshold.json`.", ""]
 with open("reports/partB_cancel_risk.md", "w") as f:

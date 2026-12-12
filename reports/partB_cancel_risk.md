@@ -12,7 +12,7 @@ Positive class: `cancelled = 1`.
 | 1 | 626 | 157 |
 
 - 'Never cancelled' dummy accuracy on test: **0.9344**. No-skill PR-AUC (positive rate): **0.0656**.
-- WRITE IN YOUR OWN WORDS (two sentences): why accuracy and ROC-AUC are poor headline metrics here, and why PR-AUC is preferred.
+- Accuracy is misleading because the 'never cancelled' model gets 93.4% accuracy but catches zero cancellations, and ROC-AUC also looks good because it rewards correctly handling the huge pile of normal orders, even when most alarms are false positives. PR-AUC is preferred because it only looks at the rare cancelled orders and our alarms (precision and recall), so it shows how useful the model really is for catching cancellations.
 
 ## 10. Leakage audit
 
@@ -161,7 +161,7 @@ Global importance (mean absolute SHAP value, log-odds):
 - **near median** (order 101224, P(cancel) = 0.275): base value -0.000; num__rider_load -0.530; num__order_value_inr -0.530; num__avg_prep_min +0.261; base + sum of SHAP = -0.9715 = raw margin -0.9715.
 - **lowest risk** (order 104266, P(cancel) = 0.002): base value -0.000; num__avg_prep_min -1.602; num__rider_load -1.272; num__promo_used -1.102; base + sum of SHAP = -6.3872 = raw margin -6.3872.
 
-- WRITE IN YOUR OWN WORDS: one plain sentence per order (3 sentences) explaining each prediction to an operations manager.
+- Order 107570 is very likely to be cancelled (about 95%) because it is a long-distance order placed in heavy rain and paid by cash on delivery, which all push the risk up. Order 101224 has a medium risk of about 27%: the rider has few other orders and the order value is low, which lower the risk, and the only factor raising it is that the restaurant usually takes longer to cook. Order 104266 is very unlikely to be cancelled because the restaurant cooks fast, the rider is not busy and a promo code was used, which all bring the risk down.
 
 ## 16. Saved artefacts
 
