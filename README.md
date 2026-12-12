@@ -55,3 +55,4 @@ Built and run in Google Colab (Python 3, CPU).
 | 2 | `PYTHONPATH=. python scripts/partA_clean_and_audit.py` | Cleaned row count: 11960; train 9568 / test 2392 |
 | 3 | `PYTHONPATH=. python scripts/partB_eta.py` | FINAL test RMSE 5.578 (62.2% below baseline 14.750); Lasso chosen |
 | 4 | `PYTHONPATH=. python scripts/partB_cancel.py` | XGBoost chosen (CV PR-AUC 0.260, near-tie); cost threshold 0.61; test cost 5317.7 vs 5562.3 INR per 1,000 at 0.5 |
+| 5 | `PYTHONPATH=. python scripts/partB_neural.py` | MLP 4,545 parameters; test PR-AUC 0.257 vs XGBoost 0.316; XGBoost recommended |

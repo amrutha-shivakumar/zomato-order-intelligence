@@ -171,8 +171,7 @@ out += [
     "Each model uses a threshold chosen by business cost on training data only (Stage 2: out-of-fold; network: "
     "validation set), never on the test set.", "",
     md_table(cmp_df), "",
-    "- WRITE IN YOUR OWN WORDS (at most 150 words): which model should be served and why, covering accuracy, "
-    "interpretability and operating cost.", ""]
+    "- I recommend serving the XGBoost model from Stage 2. It ranks risky orders better, with a test PR-AUC of 0.316 compared with 0.257 for the neural network. The network catches slightly more cancellations (recall 61% vs 55%), but it pays for this with more false alarms (precision 19% vs 23%). XGBoost is also easier to explain, because SHAP shows the reasons behind every prediction, while the network's 4,545 weights are hard to interpret. Finally, XGBoost is cheaper to run: it costs about INR 5,318 per 1,000 orders against INR 5,694 for the network, saving about INR 376 per 1,000 orders.", ""]
 with open("reports/partB_neural_challenger.md", "w") as f:
     f.write("\n".join(out))
 print("Wrote reports/partB_neural_challenger.md")
