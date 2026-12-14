@@ -14,7 +14,7 @@ Dunn index = minimum distance between points in different clusters / maximum dis
 | 7 | 667.2131 | 0.0282 |
 
 Chosen K = **3**.
-- WRITE IN YOUR OWN WORDS: why K = 3, using both columns (where the elbow is, and what the Dunn index says).
+- K = 3 because the WCSS drops sharply from 3,587 to 901 at K = 3 and then only slowly (812, 742 and so on), so that is the elbow; the Dunn index is also highest at K = 3 (0.334, far above every other K), meaning the groups are best separated there, so both measures agree.
 
 ## 2. Segment profiles (original, unscaled means)
 
@@ -24,7 +24,7 @@ Chosen K = **3**.
 | 1 | 842 | 3.06 | 280.62 | 0.10 | 0.05 |
 | 2 | 620 | 9.01 | 421.31 | 0.45 | 0.10 |
 
-- WRITE IN YOUR OWN WORDS: a business name for each segment and one concrete marketing or operations action per segment.
+- Group 0, Night Owl Big Spenders (338 customers): add more riders during late-night hours for faster delivery, and offer late-night restaurant deals on bills above INR 600. Group 1, Rare Spenders (842 customers): send a free-delivery offer for the next order, free delivery above a minimum order value, and occasional coupons to bring them back more often. Group 2, Promo Lovers (620 customers): offer a Gold membership with delivery benefits, so they stay loyal without needing a promo code on every order.
 
 PCA on the four standardised features:
 
@@ -45,7 +45,7 @@ Cluster centroids in the first two principal components:
 | 1 | -1.5106 | 0.0398 |
 | 2 | 1.2697 | -1.2700 |
 
-- WRITE IN YOUR OWN WORDS (two sentences): a limitation of PCA for these data.
+- A limitation of PCA is that each component is a blend of all four behaviour columns, so it is hard to explain what PC1 or PC2 means to a business user. PCA also only captures straight-line patterns, so groups with curved or more complex shapes could overlap after the reduction.
 
 ## 3. Anomaly detection (cleaned orders, train + test, missing numeric values imputed with the median)
 
@@ -67,7 +67,7 @@ Cluster centroids in the first two principal components:
 
 Skewness of order_value_inr (Part A, training set: 10.576; here, all cleaned orders: 10.457).
 
-- WRITE IN YOUR OWN WORDS (at most 120 words): which method you would deploy, judging from the tables, and when a z-score rule fails (strong skew, the mean and standard deviation being pulled by many extreme values) and whether those conditions are present here.
+- I would deploy the z-score rule because it detected all 120 unusual orders correctly, with no false alarms. IQR gave 36 false alarms, while Isolation Forest detected 117 out of 120 using 5 columns. Z-score can fail when data is very uneven or when extreme values increase the average and standard deviation. This is called masking, where unusual values stop looking unusual. In our dataset, the skewness is around 10.5, which means the data is highly uneven. We also have 120 very large orders. Z-score still worked perfectly, probably because the planted orders were extremely large and easy to detect. It might not work as well with smaller or less obvious unusual orders.
 
 ## 5. Item-based collaborative filtering (interactions.csv)
 
@@ -80,7 +80,7 @@ Neighbour rule: among the restaurants the user rated in training with positive s
 | global training mean | 1.1751 |
 | item-based CF | 1.0055 |
 
-- WRITE IN YOUR OWN WORDS: which RMSE is lower and one reason grounded in the sparsity figure.
+- The item-based predictor has the lower test RMSE (1.006 vs 1.175 for the global mean). Even though the rating matrix is 91.8% empty, the global mean gives every user the same guess, while the item-based method uses the few ratings each user gives on similar restaurants, which adds personal information even though the grid is mostly empty.
 
 Top-5 recommendations after refitting on all ratings (restaurants the user already rated are excluded; ranked by predicted rating rounded to 6 decimals, ties broken by smaller restaurant_id):
 
