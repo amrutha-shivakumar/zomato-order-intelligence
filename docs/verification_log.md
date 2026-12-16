@@ -11,14 +11,23 @@ GET /health -> 200
 GET /info -> 200
 POST /predict/eta -> 200 {'eta_minutes': 65.31147816136246, 'model_version': '6a9f3150e8c2'}
 POST /predict/cancel-risk -> 200 {'cancel_probability': 0.20275431871414185, 'flag': False, 'threshold': 0.61, 'model_version': '11868bf2a942'}
-POST /support/ask -> 200 refused=True sources=[]
+POST /support/ask -> 200 refused=False sources=['ZPOL-RF-02', 'ZPOL-PY-01', 'ZPOL-RF-03']
 POST /predict/eta with items=0 -> 422 (validation error)
 API vs offline on 5 test rows: max |ETA diff| = 0.00e+00, max |probability diff| = 0.00e+00
 Injection attempt -> refused=True, answer="I don't have information about that. Please contact support."
 ALL API CHECKS PASSED
 
 Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
-Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5018.79it/s]
+Loading weights: 100%|██████████| 290/290 [00:00<00:00, 9323.32it/s]
+
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 338/338 [00:00<00:00, 5277.60it/s]
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 4709.36it/s]
+
+Loading weights:   0%|          | 0/105 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 105/105 [00:00<00:00, 4737.80it/s]
 (exit status 0)
 ```
 

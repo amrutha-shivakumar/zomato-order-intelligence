@@ -241,7 +241,7 @@ OUT_TESTS = [
 out_df = pd.DataFrame([(t, output_guard.guard(t)) for t in OUT_TESTS], columns=["input", "output"])
 out += ["## 5. Input and output guardrails", "",
         "### Prompt-injection check (level 1 = keyword list; level 2 = model-based security classifier "
-        f"{'(stub heuristic: verb + target patterns)' if llm.using_stub() else '(local model)'}; combined = either flags)", "",
+        f"({llm.guard_backend_name()}; the 0.5B model flagged every benign message, so the 1.5B model of the same family is used here); combined = either flags)", "",
         md_table(gdf), "", md_table(lvl_df), "",
         f"Keyword-level false positives: {fp_kw if fp_kw else 'none'}.",
         f"Attacks missed by the keyword level: {miss_kw if miss_kw else 'none'}.",

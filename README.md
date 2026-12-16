@@ -45,7 +45,7 @@ Expected output: 12,400 order rows (12,000 unique, 400 duplicates), cancel rate 
 
 ## Environment
 
-Built and run in Google Colab (Python 3). Parts A to C ran on CPU; Part D ran on a free Colab T4 GPU only to make Qwen faster (the code also runs on CPU, just slower). Language model: Qwen/Qwen2.5-0.5B-Instruct; embedding model: sentence-transformers/all-MiniLM-L6-v2; cross-encoder: cross-encoder/ms-marco-MiniLM-L-6-v2.
+Built and run in Google Colab (Python 3). Parts A to C ran on CPU; Part D ran on a free Colab T4 GPU only to make Qwen faster (the code also runs on CPU, just slower). Language model: Qwen/Qwen2.5-0.5B-Instruct; embedding model: sentence-transformers/all-MiniLM-L6-v2; cross-encoder: cross-encoder/ms-marco-MiniLM-L-6-v2; level-2 security check: Qwen/Qwen2.5-1.5B-Instruct (the 0.5B model flagged every benign message, so the bigger model of the same family is used only for this check).
 
 ## How to reproduce (run from the repository root)
 
