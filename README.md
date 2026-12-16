@@ -45,7 +45,7 @@ Expected output: 12,400 order rows (12,000 unique, 400 duplicates), cancel rate 
 
 ## Environment
 
-Built and run in Google Colab (Python 3, CPU).
+Built and run in Google Colab (Python 3). Parts A to C ran on CPU; Part D ran on a free Colab T4 GPU only to make Qwen faster (the code also runs on CPU, just slower). Language model: Qwen/Qwen2.5-0.5B-Instruct; embedding model: sentence-transformers/all-MiniLM-L6-v2; cross-encoder: cross-encoder/ms-marco-MiniLM-L-6-v2.
 
 ## How to reproduce (run from the repository root)
 
@@ -57,3 +57,5 @@ Built and run in Google Colab (Python 3, CPU).
 | 4 | `PYTHONPATH=. python scripts/partB_cancel.py` | XGBoost chosen (CV PR-AUC 0.260, near-tie); cost threshold 0.61; test cost 5317.7 vs 5562.3 INR per 1,000 at 0.5 |
 | 5 | `PYTHONPATH=. python scripts/partB_neural.py` | MLP 4,545 parameters; test PR-AUC 0.257 vs XGBoost 0.316; XGBoost recommended |
 | 6 | `PYTHONPATH=. python scripts/partC_customer_intelligence.py` | K = 3 segments; z-score F1 1.000; item-based RMSE 1.006 vs global 1.175 |
+| 7 | `PYTHONPATH=. python scripts/partD_build_index.py` | Chroma collection help_center built with 18 documents (all-MiniLM-L6-v2, 384 dimensions) |
+| 8 | `PYTHONPATH=. python scripts/partD_support_assistant.py` | Triage accuracy 0.53 zero-shot vs 0.84 few-shot; rerank best (MRR 0.863); threshold 0.30 |
