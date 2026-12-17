@@ -20,6 +20,11 @@
 - **Decision:** below the chosen similarity threshold, return the fixed refusal string without generating anything.
 - **Consequence:** fewer made-up answers, at the cost of refusing some answerable questions.
 
+## 5. Use the 1.5B Qwen model for the level-2 security check
+- **Context:** Qwen2.5-0.5B-Instruct marked all 10 benign test messages as attacks (level-2 precision 0.444), so the live API refused every normal customer question. Three other prompt wordings and a calibration fix, tried on 8 practice messages that are not in the test set, still could not separate attacks from normal questions.
+- **Decision:** use Qwen2.5-1.5B-Instruct (same family, still free and local) only for the security check, with the wording that ranked every practice attack above every practice normal message. Triage, answers and the judge stay on the 0.5B model.
+- **Consequence:** level-2 precision and recall are both 1.0 on the 20 test prompts and the API answers normal questions again. The cost is a second download of about 3 GB and slower checks on CPU; if the model cannot be loaded, the rule-based heuristic is used instead.
+
 # Risk register
 
 | Risk | Likelihood | Impact | Mitigation |

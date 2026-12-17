@@ -3,7 +3,7 @@
 ## 1-3. API, packaging and release gates
 
 `app/main.py` serves GET /, /health, /info and POST /predict/eta, /predict/cancel-risk, /support/ask with Pydantic validation; both saved pipelines start with `build_features`, so training and serving share one code path. `tests/api_checks.py`, the Docker evidence and a passing and a deliberately failing run of `mlops/pipeline_gates.py` are in `docs/verification_log.md`.
-- The minority-share gate uses 5%: WRITE IN YOUR OWN WORDS one sentence on why this threshold is configurable and relaxed for a naturally rare event.
+- The minority-share gate uses 5%. We keep the limit at 5% because cancelled orders are naturally less common, so setting the limit too high would stop every new model from being released; we keep it adjustable so we can change it if needed in the future.
 
 ## 4. Structured logging and metrics
 
@@ -15,35 +15,35 @@ Every prediction writes one JSON line to logs/predictions.jsonl (timestamp, endp
 | total predictions (counter) | 200 |
 | errors (counter) | 0 |
 | flagged share of last 100 cancel-risk predictions (gauge) | 0.18 |
-| P50 latency (ms) | 13.25 |
-| P95 latency (ms) | 17.76 |
-| P99 latency (ms) | 20.17 |
+| P50 latency (ms) | 16.59 |
+| P95 latency (ms) | 21.97 |
+| P99 latency (ms) | 34.84 |
 
-- WRITE IN YOUR OWN WORDS: one sentence on why P99 matters more than the average.
+- P99 matters more than the average because the average hides the slow ones: if 99 customers get their orders in about 30 minutes and 1 customer waits 3 hours, the average still looks fine, but that customer is frustrated and may leave a 1-star review. When there are thousands of requests, 1% means a lot of people waiting longer, so for our API we watch the P99 (34.8 ms in this run) and not just the average.
 
 Twenty sample log lines:
 
 ```
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 49.89, "confidence": null, "latency_ms": 19.676}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.3006, "latency_ms": 14.715}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 50.901, "confidence": null, "latency_ms": 13.333}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4636, "latency_ms": 13.119}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 36.314, "confidence": null, "latency_ms": 13.647}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4356, "latency_ms": 13.0}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 48.081, "confidence": null, "latency_ms": 12.79}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4144, "latency_ms": 13.537}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 69.946, "confidence": null, "latency_ms": 17.919}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6503, "latency_ms": 13.384}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 40.413, "confidence": null, "latency_ms": 12.887}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.8094, "latency_ms": 13.308}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 54.421, "confidence": null, "latency_ms": 13.023}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4714, "latency_ms": 13.919}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 27.428, "confidence": null, "latency_ms": 13.405}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.5361, "latency_ms": 12.935}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 62.235, "confidence": null, "latency_ms": 13.533}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.2101, "latency_ms": 14.009}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 69.633, "confidence": null, "latency_ms": 12.428}
-{"timestamp": "2026-12-16T15:28:48", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6253, "latency_ms": 13.331}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 49.89, "confidence": null, "latency_ms": 72.299}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.3006, "latency_ms": 34.053}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 50.901, "confidence": null, "latency_ms": 34.462}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4636, "latency_ms": 27.084}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 36.314, "confidence": null, "latency_ms": 17.79}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4356, "latency_ms": 16.41}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 48.081, "confidence": null, "latency_ms": 15.473}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4144, "latency_ms": 19.949}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 69.946, "confidence": null, "latency_ms": 15.735}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6503, "latency_ms": 16.31}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 40.413, "confidence": null, "latency_ms": 16.009}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.8094, "latency_ms": 17.134}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 54.421, "confidence": null, "latency_ms": 15.604}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4714, "latency_ms": 16.21}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 27.428, "confidence": null, "latency_ms": 15.433}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.5361, "latency_ms": 16.057}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 62.235, "confidence": null, "latency_ms": 16.514}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.2101, "latency_ms": 15.874}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/eta", "model_version": "6a9f3150e8c2", "prediction": 69.633, "confidence": null, "latency_ms": 17.228}
+{"timestamp": "2026-12-17T17:10:10", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6253, "latency_ms": 17.371}
 ```
 
 ## 5. Drift detection (reference = data/train.csv)
@@ -74,7 +74,7 @@ Missing weather is its own category (193 of 9568 reference rows, 46 of 2392 test
 | promo_used | 1 | 0.0080 | 0.9996 | 0.0000 | no drift |
 | weather (4 categories incl. missing) | 4 | - | - | 0.2326 | significant drift |
 
-- WRITE IN YOUR OWN WORDS (two sentences): the retraining rule your team would follow.
+- We should retrain the model whenever the data changes a lot (PSI of any model input goes above 0.2) or when its predictions become less accurate (for example, the ETA RMSE on recently delivered orders becomes more than 10% worse than our 5.58 minutes). Before using the new model, it must pass the release gates and we must check that it performs better than the old one on the same recent data, so we don't replace a good model with a worse one.
 
 ## 6. Responsible AI
 
@@ -92,7 +92,7 @@ Missing weather is its own category (193 of 9568 reference rows, 46 of 2392 test
 - Equal-opportunity difference (max - min true-positive rate): **0.1918**
 - Selection ratio (lowest / highest selection rate): **0.7228** -> below 0.80, flagged
 
-- WRITE IN YOUR OWN WORDS: an honest interpretation (note the small number of positives per city), one mitigation and its trade-off.
+- The results show that the model does not treat all cities equally: some cities get flagged more often than others (Delhi 12.7% vs Mumbai 17.5%, a selection ratio of 0.72, below the 0.80 line), and it catches more cancelled orders in some cities than others (66% in Hyderabad but only 46% in Pune). However, each city has only 25 to 41 actual cancellations, so even a difference of 2 or 3 orders can change the results quite a lot, and part of the gap may be chance. One way to improve this is to collect more data over the next few months and check again before changing the model. The downside is that it takes time, and if the model really is unfair, the problem may continue while we wait.
 
 ### (ii) Privacy: every column of every generated data file
 
@@ -138,7 +138,7 @@ Missing weather is its own category (193 of 9568 reference rows, 46 of 2392 test
 | golden_set.json | expected_doc_id | non-identifying | policy identifier |
 
 Prediction logs store no identifiers at all (only endpoint, model version, prediction, confidence and latency); if an order had to be traced, its order_id would be stored pseudonymised (a keyed hash).
-- WRITE IN YOUR OWN WORDS: define pseudonymisation and anonymisation in one sentence each.
+- Pseudonymisation is when the real ID of a customer is replaced with a secret code that only the holder of the secret key (here, the company) can turn back into the real ID, so it is still personal data under the law. Anonymisation is when the ID and any other identifying details are removed or blurred so much that nobody, not even the company, can find out who the person is, even by combining it with other data; this is better for customer privacy, but the company can no longer link one customer's orders together.
 
 ### (iv) Human oversight policy
 

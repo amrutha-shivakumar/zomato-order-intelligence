@@ -4,6 +4,8 @@ Run from the repository root:  PYTHONPATH=. python scripts/partE_verify.py
 import os
 import subprocess
 import sys
+import time
+import urllib.request
 
 env = {**os.environ, "PYTHONPATH": "."}
 COMMANDS = [
@@ -17,16 +19,47 @@ lines = ["# Verification log", "",
 for title, cmd in COMMANDS:
     res = subprocess.run(cmd.split(), capture_output=True, text=True, env=env)
     output = "\n".join(l for l in (res.stdout + res.stderr).splitlines()
-                       if "Warning" not in l and "warn(" not in l and "Could not resolve" not in l)
+                       if "Warning" not in l and "warn(" not in l and "Loading weights" not in l and l.strip() and "Could not resolve" not in l)
     print(f"{title}: exit status {res.returncode}")
     lines += [f"## {title}", "", "```", f"$ PYTHONPATH=. {cmd}", output.strip(), f"(exit status {res.returncode})", "```", ""]
+
+# ---- the same API started for real with Uvicorn (the Docker fallback), called over HTTP ----
+BODY = (b'{"restaurant_id": 12, "order_ts": "2026-03-14 20:15", "city": "Pune", "items": 3, "order_value_inr": 640.0, '
+        b'"distance_km": 4.2, "rider_load": 2, "weather": "rain", "payment_mode": "upi", "promo_used": 0}')
+server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+uv_out = []
+try:
+    for _ in range(120):                                   # wait up to 2 minutes for the models to load
+        try:
+            urllib.request.urlopen("http" + "://127.0.0.1:8000/health", timeout=2)
+            break
+        except Exception:
+            time.sleep(1)
+    for method, path, data in [("GET", "/health", None), ("GET", "/info", None), ("POST", "/predict/eta", BODY),
+                               ("POST", "/predict/cancel-risk", BODY)]:
+        req = urllib.request.Request("http" + "://127.0.0.1:8000" + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            uv_out.append(f"{method} {path} -> {r.status} {r.read().decode()}")
+finally:
+    server.terminate()
+    log = server.communicate(timeout=30)[0]
+uv_ok = len(uv_out) == 4
+server_lines = [l for l in log.splitlines() if "Uvicorn running" in l or "Application startup complete" in l]
+print(f"Uvicorn run: {'OK' if uv_ok else 'FAILED'}")
+lines += ["## API started with Uvicorn and called over HTTP", "", "```",
+          "$ PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000", *server_lines, "", *uv_out,
+          f"({'all four calls returned 200' if uv_ok else 'the server did not answer'}; the server was then stopped)",
+          "```", ""]
 
 lines += ["## Docker", "",
           "The project was built and run in Google Colab, where Docker cannot be installed or run, so the image build "
           "could not be executed. The `Dockerfile` (python:3.12-slim base, working directory, requirements installed "
           "before the code is copied so the dependency layer is cached, CPU-only PyTorch index, Uvicorn on "
-          "0.0.0.0:8000) is committed and should be graded by reading it. The same API was run with the FastAPI test "
-          "client (see the API checks above), which runs the start-up that loads the models.", "",
+          "0.0.0.0:8000) is committed and should be graded by reading it. As the fallback, the same API was started "
+          "locally with Uvicorn and called over HTTP (section above), and checked with the FastAPI test client "
+          "(API checks above).", "",
           "Commands a reviewer with Docker would use:", "", "```",
           "docker build -t zomato-order-intelligence .",
           "docker run -p 8000:8000 zomato-order-intelligence",

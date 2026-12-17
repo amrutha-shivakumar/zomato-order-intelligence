@@ -59,8 +59,7 @@ out += ["# Part E - Serving, MLOps, monitoring and responsible AI", "",
         "Pydantic validation; both saved pipelines start with `build_features`, so training and serving share one "
         "code path. `tests/api_checks.py`, the Docker evidence and a passing and a deliberately failing run of "
         "`mlops/pipeline_gates.py` are in `docs/verification_log.md`.",
-        f"- The minority-share gate uses {0.05:.0%}: WRITE IN YOUR OWN WORDS one sentence on why this threshold is "
-        "configurable and relaxed for a naturally rare event.", "",
+        "- The minority-share gate uses 5%. " + 'We keep the limit at 5% because cancelled orders are naturally less common, so setting the limit too high would stop every new model from being released; we keep it adjustable so we can change it if needed in the future.', "",
         "## 4. Structured logging and metrics", "",
         "Every prediction writes one JSON line to logs/predictions.jsonl (timestamp, endpoint, model version, "
         "prediction, confidence, latency) and never the request body, personal data or keys. `mlops/monitoring.py` "
@@ -70,7 +69,7 @@ out += ["# Part E - Serving, MLOps, monitoring and responsible AI", "",
         f"| total predictions (counter) | {MONITOR.total_predictions} |", f"| errors (counter) | {MONITOR.total_errors} |",
         f"| flagged share of last 100 cancel-risk predictions (gauge) | {MONITOR.flagged_share_last_100():.2f} |",
         f"| P50 latency (ms) | {lat[50]:.2f} |", f"| P95 latency (ms) | {lat[95]:.2f} |", f"| P99 latency (ms) | {lat[99]:.2f} |", "",
-        "- WRITE IN YOUR OWN WORDS: one sentence on why P99 matters more than the average.", "",
+        f'- P99 matters more than the average because the average hides the slow ones: if 99 customers get their orders in about 30 minutes and 1 customer waits 3 hours, the average still looks fine, but that customer is frustrated and may leave a 1-star review. When there are thousands of requests, 1% means a lot of people waiting longer, so for our API we watch the P99 ({lat[99]:.1f} ms in this run) and not just the average.', "",
         "Twenty sample log lines:", "", "```", *sample_lines, "```", ""]
 
 # =================== 5. Drift ===================
@@ -87,7 +86,7 @@ out += ["## 5. Drift detection (reference = data/train.csv)", "",
         "### (a) data/test.csv vs reference", "", md_table(d1), "",
         f"### (b) shifted test copy (distance_km + 4; {relabelled} rows relabelled heavy_rain so it is {target} of "
         f"{len(test)} rows = 25%)", "", md_table(d2), "",
-        "- WRITE IN YOUR OWN WORDS (two sentences): the retraining rule your team would follow.", ""]
+        "- We should retrain the model whenever the data changes a lot (PSI of any model input goes above 0.2) or when its predictions become less accurate (for example, the ETA RMSE on recently delivered orders becomes more than 10% worse than our 5.58 minutes). Before using the new model, it must pass the release gates and we must check that it performs better than the old one on the same recent data, so we don't replace a good model with a worse one.", ""]
 
 # =================== 6(i). Fairness ===================
 cancel_pipe = joblib.load("models/cancel_pipeline.joblib")
@@ -112,8 +111,7 @@ out += ["## 6. Responsible AI", "", f"### (i) Fairness by city (test set, thresh
         f"- Equal-opportunity difference (max - min true-positive rate): **{eod:.4f}**",
         f"- Selection ratio (lowest / highest selection rate): **{ratio:.4f}** -> "
         f"{'below 0.80, flagged' if ratio < 0.8 else 'not below 0.80'}", "",
-        "- WRITE IN YOUR OWN WORDS: an honest interpretation (note the small number of positives per city), "
-        "one mitigation and its trade-off.", ""]
+        '- The results show that the model does not treat all cities equally: some cities get flagged more often than others (Delhi 12.7% vs Mumbai 17.5%, a selection ratio of 0.72, below the 0.80 line), and it catches more cancelled orders in some cities than others (66% in Hyderabad but only 46% in Pune). However, each city has only 25 to 41 actual cancellations, so even a difference of 2 or 3 orders can change the results quite a lot, and part of the gap may be chance. One way to improve this is to collect more data over the next few months and check again before changing the model. The downside is that it takes time, and if the model really is unfair, the problem may continue while we wait.', ""]
 
 # =================== 6(ii). Privacy ===================
 P = [
@@ -160,7 +158,7 @@ priv = pd.DataFrame(P, columns=["file", "column / key", "class", "reason"])
 out += ["### (ii) Privacy: every column of every generated data file", "", md_table(priv), "",
         "Prediction logs store no identifiers at all (only endpoint, model version, prediction, confidence and "
         "latency); if an order had to be traced, its order_id would be stored pseudonymised (a keyed hash).",
-        "- WRITE IN YOUR OWN WORDS: define pseudonymisation and anonymisation in one sentence each.", ""]
+        "- Pseudonymisation is when the real ID of a customer is replaced with a secret code that only the holder of the secret key (here, the company) can turn back into the real ID, so it is still personal data under the law. Anonymisation is when the ID and any other identifying details are removed or blurred so much that nobody, not even the company, can find out who the person is, even by combining it with other data; this is better for customer privacy, but the company can no longer link one customer's orders together.", ""]
 
 # =================== 6(iv). Human oversight bands ===================
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)

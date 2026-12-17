@@ -16,18 +16,6 @@ POST /predict/eta with items=0 -> 422 (validation error)
 API vs offline on 5 test rows: max |ETA diff| = 0.00e+00, max |probability diff| = 0.00e+00
 Injection attempt -> refused=True, answer="I don't have information about that. Please contact support."
 ALL API CHECKS PASSED
-
-Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
-Loading weights: 100%|██████████| 290/290 [00:00<00:00, 9323.32it/s]
-
-Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]
-Loading weights: 100%|██████████| 338/338 [00:00<00:00, 5277.60it/s]
-
-Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
-Loading weights: 100%|██████████| 103/103 [00:00<00:00, 4709.36it/s]
-
-Loading weights:   0%|          | 0/105 [00:00<?, ?it/s]
-Loading weights: 100%|██████████| 105/105 [00:00<00:00, 4737.80it/s]
 (exit status 0)
 ```
 
@@ -52,9 +40,23 @@ output gate: PASS
 (exit status 1)
 ```
 
+## API started with Uvicorn and called over HTTP
+
+```
+$ PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+GET /health -> 200 {"status":"ok"}
+GET /info -> 200 {"models":{"eta":{"file":"models/eta_pipeline.joblib","version":"6a9f3150e8c2"},"cancel_risk":{"file":"models/cancel_pipeline.joblib","version":"11868bf2a942","threshold":0.61},"support_assistant":{"retrieval":"Chroma + BM25 hybrid","llm":"Qwen2.5-0.5B-Instruct (security check: Qwen2.5-1.5B-Instruct) or stub"}},"features":["distance_km","rider_load","items","order_value_inr","promo_used","hour_sin","hour_cos","is_peak","rest_freq","rating","avg_prep_min","price_tier","dist_x_rain","city","weather","payment_mode","cuisine","distance_band"]}
+POST /predict/eta -> 200 {"eta_minutes":65.31147816136246,"model_version":"6a9f3150e8c2"}
+POST /predict/cancel-risk -> 200 {"cancel_probability":0.20275431871414185,"flag":false,"threshold":0.61,"model_version":"11868bf2a942"}
+(all four calls returned 200; the server was then stopped)
+```
+
 ## Docker
 
-The project was built and run in Google Colab, where Docker cannot be installed or run, so the image build could not be executed. The `Dockerfile` (python:3.12-slim base, working directory, requirements installed before the code is copied so the dependency layer is cached, CPU-only PyTorch index, Uvicorn on 0.0.0.0:8000) is committed and should be graded by reading it. The same API was run with the FastAPI test client (see the API checks above), which runs the start-up that loads the models.
+The project was built and run in Google Colab, where Docker cannot be installed or run, so the image build could not be executed. The `Dockerfile` (python:3.12-slim base, working directory, requirements installed before the code is copied so the dependency layer is cached, CPU-only PyTorch index, Uvicorn on 0.0.0.0:8000) is committed and should be graded by reading it. As the fallback, the same API was started locally with Uvicorn and called over HTTP (section above), and checked with the FastAPI test client (API checks above).
 
 Commands a reviewer with Docker would use:
 

@@ -73,7 +73,7 @@ def info():
     return {"models": {"eta": {"file": "models/eta_pipeline.joblib", "version": MODELS.get("eta_version")},
                        "cancel_risk": {"file": "models/cancel_pipeline.joblib", "version": MODELS.get("cancel_version"),
                                        "threshold": MODELS.get("threshold")},
-                       "support_assistant": {"retrieval": "Chroma + BM25 hybrid", "llm": "Qwen2.5-0.5B-Instruct or stub"}},
+                       "support_assistant": {"retrieval": "Chroma + BM25 hybrid", "llm": "Qwen2.5-0.5B-Instruct (security check: Qwen2.5-1.5B-Instruct) or stub"}},
             "features": FEATURES}
 
 

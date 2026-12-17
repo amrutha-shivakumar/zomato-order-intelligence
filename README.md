@@ -45,7 +45,7 @@ Expected output: 12,400 order rows (12,000 unique, 400 duplicates), cancel rate 
 
 ## Environment
 
-Built and run in Google Colab (Python 3). Parts A to C ran on CPU; Part D ran on a free Colab T4 GPU only to make Qwen faster (the code also runs on CPU, just slower). Language model: Qwen/Qwen2.5-0.5B-Instruct; embedding model: sentence-transformers/all-MiniLM-L6-v2; cross-encoder: cross-encoder/ms-marco-MiniLM-L-6-v2; level-2 security check: Qwen/Qwen2.5-1.5B-Instruct (the 0.5B model flagged every benign message, so the bigger model of the same family is used only for this check).
+Built and run in Google Colab (Python 3). Parts A to C and E ran on CPU; Part D ran on a free Colab T4 GPU only to make Qwen faster (the code also runs on CPU, just slower). Language model: Qwen/Qwen2.5-0.5B-Instruct; embedding model: sentence-transformers/all-MiniLM-L6-v2; cross-encoder: cross-encoder/ms-marco-MiniLM-L-6-v2; level-2 security check: Qwen/Qwen2.5-1.5B-Instruct (the 0.5B model flagged every benign message, so the bigger model of the same family is used only for this check).
 
 ## How to reproduce (run from the repository root)
 
@@ -59,3 +59,49 @@ Built and run in Google Colab (Python 3). Parts A to C ran on CPU; Part D ran on
 | 6 | `PYTHONPATH=. python scripts/partC_customer_intelligence.py` | K = 3 segments; z-score F1 1.000; item-based RMSE 1.006 vs global 1.175 |
 | 7 | `PYTHONPATH=. python scripts/partD_build_index.py` | Chroma collection help_center built with 18 documents (all-MiniLM-L6-v2, 384 dimensions) |
 | 8 | `PYTHONPATH=. python scripts/partD_support_assistant.py` | Triage accuracy 0.53 zero-shot vs 0.84 few-shot; rerank best (MRR 0.863); threshold 0.30 |
+| 9 | `PYTHONPATH=. python tests/api_checks.py` | ALL API CHECKS PASSED (API = offline predictions, 422 on items=0, injection refused) |
+| 10 | `PYTHONPATH=. python mlops/pipeline_gates.py` | data gate: PASS, model gate: PASS, output gate: PASS |
+| 11 | `PYTHONPATH=. python scripts/partE_monitoring_and_responsible_ai.py` | Shifted distance_km PSI 4.895; fairness selection ratio 0.7228 (flagged); oversight bands < 0.09 / >= 0.61 |
+| 12 | `PYTHONPATH=. python scripts/partE_verify.py` | Wrote docs/verification_log.md (API checks exit 0; gates pass run 0, failing run 1) |
+
+## Repository layout
+
+| Folder / file | What is inside |
+|---|---|
+| `data/` | `generate_data.py` (unchanged) and the generated and cleaned CSV / JSON files; `oos_questions.json` (out-of-scope questions) |
+| `src/` | reusable code: `cleaning.py` (Part A) and `features.py` (feature building and pipelines shared by training and serving) |
+| `scripts/` | one script per part, run in the order of the table above |
+| `models/` | saved pipelines (each under 25 MB), the cancellation threshold, the MLP weights and the assistant configuration |
+| `experiments/` | `experiment_log.csv` with every Part B run |
+| `app/` | `main.py` (FastAPI service), `llm.py` (local language models), `retrieval.py` (dense, BM25, hybrid, re-rank), `assistant.py` (triage, answers, judge) |
+| `guardrails/` | input guard (two-level injection check, harmful-content policy) and output guard (personal data masking, link filter) |
+| `prompts/` | triage, answer and judge prompts |
+| `mlops/` | monitoring (logging and metrics), drift (PSI / KS) and release gates |
+| `tests/` | `api_checks.py` |
+| `reports/` | one Markdown report per part |
+| `docs/` | model cards, decision records and risk register, verification log |
+| `Dockerfile`, `.dockerignore` | container definition for the API |
+
+## Free-path choices
+
+- **Language model:** local Qwen/Qwen2.5-0.5B-Instruct through Hugging Face `transformers` (not the stub), greedy decoding. The level-2 security check uses Qwen/Qwen2.5-1.5B-Instruct (see decision 5 in `docs/decisions.md`). If a model cannot be loaded, the code falls back to the deterministic stub; setting `USE_STUB=1` forces the stub.
+- **Embedding model:** sentence-transformers/all-MiniLM-L6-v2 (384 dimensions), not the TF-IDF stand-in.
+- **Cross-encoder re-ranker:** cross-encoder/ms-marco-MiniLM-L-6-v2.
+- **Compute:** Google Colab. Parts A to C and E on CPU; Part D on a free Colab T4 GPU only for speed (the same code runs on CPU, more slowly).
+- **Docker:** not run. Colab cannot install or run Docker, so the `Dockerfile` is committed and the verification log contains the required statement and the commands a reviewer with Docker would use.
+
+## How to run the API
+
+A new engineer, from the repository root:
+
+1. Install the packages: `pip install -r requirements.txt`
+2. Create the data and models (only needed on a fresh machine without them): run commands 1 to 8 in the table above. Command 7 builds the Chroma store that `/support/ask` needs.
+3. Start the service: `PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000`
+4. Check it: `curl localhost:8000/health` returns `{"status":"ok"}`. Interactive documentation is served at the `/docs` path of the same address.
+5. Example prediction:
+
+```
+curl -X POST localhost:8000/predict/eta -H "Content-Type: application/json" -d '{"restaurant_id": 12, "order_ts": "2026-03-14 20:15", "city": "Pune", "items": 3, "order_value_inr": 640.0, "distance_km": 4.2, "rider_load": 2, "weather": "rain", "payment_mode": "upi", "promo_used": 0}'
+```
+
+Endpoints: `GET /`, `GET /health`, `GET /info`, `POST /predict/eta`, `POST /predict/cancel-risk` (same body), `POST /support/ask` (body `{"question": "..."}`). Every prediction is logged to `logs/predictions.jsonl` (gitignored) without personal data.
