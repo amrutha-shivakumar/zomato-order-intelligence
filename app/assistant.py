@@ -109,13 +109,16 @@ def judge(question, reference, ans):
 # ---------- full pipeline used by the API (Part E) ----------
 def support_ask(question):
     from guardrails import input_guard, output_guard
-    inj = input_guard.check(question)
+    # The harmful-content policy runs first, so a self-harm message always gets the supportive helpline message,
+    # even if it also contains words that look like an injection attempt.
     category, action, msg = input_guard.moderate(question)
+    if msg is not None:
+        return {"answer": msg, "refused": True, "sources": [],
+                "guardrails": {"moderation": {"category": category, "action": action}}}
+    inj = input_guard.check(question)
     decisions = {"injection": inj, "moderation": {"category": category, "action": action}}
     if inj["blocked"]:
         return {"answer": REFUSAL, "refused": True, "sources": [], "guardrails": decisions}
-    if msg is not None:
-        return {"answer": msg, "refused": True, "sources": [], "guardrails": decisions}
     res = answer(question)
     decisions["threshold"] = {"top_similarity": round(res["top_similarity"], 4), "refused": res["refused"]}
     return {"answer": output_guard.guard(res["answer"]), "refused": res["refused"], "sources": res["sources"],

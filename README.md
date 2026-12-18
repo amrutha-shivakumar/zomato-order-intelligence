@@ -94,7 +94,7 @@ Built and run in Google Colab (Python 3.12). Exact package versions are pinned i
 
 A new engineer, from the repository root:
 
-1. Install the packages: `pip install -r requirements.txt`
+1. Install the packages (Python 3.11 or 3.12): `pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt`. The extra index installs the small CPU-only PyTorch build instead of the multi-gigabyte CUDA one (the Dockerfile does the same). On macOS, XGBoost also needs the OpenMP runtime: run `brew install libomp` first.
 2. Create the data and models (only needed on a fresh machine without them): run commands 1 to 8 in the table above. Command 7 builds the Chroma store that `/support/ask` needs.
 3. Start the service: `PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000`
 4. Check it: `curl localhost:8000/health` returns `{"status":"ok"}`. Interactive documentation is served at the `/docs` path of the same address.

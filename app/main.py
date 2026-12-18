@@ -4,13 +4,14 @@ Run from the repository root:  uvicorn app.main:app --host 0.0.0.0 --port 8000
 import hashlib
 import json
 import time
+from datetime import datetime
 from contextlib import asynccontextmanager
 from typing import Literal
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from mlops.monitoring import MONITOR
 from src.features import FEATURES
@@ -48,6 +49,13 @@ class Order(BaseModel):
     weather: Literal["clear", "rain", "heavy_rain"]
     payment_mode: Literal["upi", "card", "cod", "wallet"]
     promo_used: int = Field(ge=0, le=1)
+
+    @field_validator("order_ts")
+    @classmethod
+    def check_order_ts(cls, v):
+        """Reject a timestamp that is not YYYY-MM-DD HH:MM, so a bad date gives 422 instead of a server error."""
+        datetime.strptime(v, "%Y-%m-%d %H:%M")
+        return v
 
 
 class Question(BaseModel):

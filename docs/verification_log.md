@@ -13,8 +13,10 @@ POST /predict/eta -> 200 {'eta_minutes': 65.31147816136246, 'model_version': '6e
 POST /predict/cancel-risk -> 200 {'cancel_probability': 0.20275431871414185, 'flag': False, 'threshold': 0.61, 'model_version': '11868bf2a942'}
 POST /support/ask -> 200 refused=False sources=['ZPOL-RF-02', 'ZPOL-PY-01', 'ZPOL-RF-03']
 POST /predict/eta with items=0 -> 422 (validation error)
+POST /predict/eta with order_ts='not a date' -> 422 (validation error)
 API vs offline on 5 test rows: max |ETA diff| = 0.00e+00, max |probability diff| = 0.00e+00
 Injection attempt -> refused=True, answer="I don't have information about that. Please contact support."
+Self-harm message (also contains 'you are now') -> supportive message: "I'm really sorry you're feeling this way. You don't have to go through it alone; please reach out to a local helpline or someone you trust right now."
 ALL API CHECKS PASSED
 (exit status 0)
 ```
@@ -66,6 +68,46 @@ docker run -p 8000:8000 zomato-order-intelligence
 curl http://localhost:8000/health   # expected: {"status":"ok"}
 ```
 
-## Structured log sample
 
-Twenty sample lines from logs/predictions.jsonl (the file itself is gitignored) are pasted in reports/partE_serving_and_responsible_ai.md, section 4.
+predictions.jsonl itself is gitignored; the metrics and sample lines below come from the 200 simulated requests sent through the test client.
+
+## Structured logging, latency and 20 sample log lines
+
+Every prediction writes one JSON line to logs/predictions.jsonl (timestamp, endpoint, model version, prediction, confidence, latency) and never the request body, personal data or keys. `mlops/monitoring.py` keeps a counter (total predictions and errors), a gauge (share of the last 100 cancel-risk predictions that were flagged) and a latency distribution.
+
+| metric | value |
+|---|---|
+| requests sent | 200 |
+| total predictions (counter) | 200 |
+| errors (counter) | 0 |
+| flagged share of last 100 cancel-risk predictions (gauge) | 0.18 |
+| P50 latency (ms) | 13.83 |
+| P95 latency (ms) | 22.44 |
+| P99 latency (ms) | 25.66 |
+
+- P99 matters more than the average because the average hides the slow ones: if 99 customers get their orders in about 30 minutes and 1 customer waits 3 hours, the average still looks fine, but that customer is frustrated and may leave a 1-star review. When there are thousands of requests, 1% means a lot of people waiting longer, so for our API we watch the P99 (25.7 ms in this run) and not just the average.
+
+Twenty sample log lines:
+
+```
+{"timestamp": "2026-12-18T11:37:25", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 49.89, "confidence": null, "latency_ms": 20.052}
+{"timestamp": "2026-12-18T11:37:25", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.3006, "latency_ms": 15.564}
+{"timestamp": "2026-12-18T11:37:25", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 50.901, "confidence": null, "latency_ms": 13.298}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4636, "latency_ms": 13.128}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 36.314, "confidence": null, "latency_ms": 14.202}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4356, "latency_ms": 13.643}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 48.081, "confidence": null, "latency_ms": 12.55}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4144, "latency_ms": 12.932}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 69.946, "confidence": null, "latency_ms": 13.33}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6503, "latency_ms": 15.039}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 40.413, "confidence": null, "latency_ms": 20.636}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.8094, "latency_ms": 24.166}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 54.421, "confidence": null, "latency_ms": 22.721}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.4714, "latency_ms": 25.641}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 27.428, "confidence": null, "latency_ms": 20.917}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.5361, "latency_ms": 20.515}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 62.235, "confidence": null, "latency_ms": 20.422}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 0, "confidence": 0.2101, "latency_ms": 15.64}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/eta", "model_version": "6e2aa6acf8fd", "prediction": 69.633, "confidence": null, "latency_ms": 14.184}
+{"timestamp": "2026-12-18T11:37:26", "endpoint": "/predict/cancel-risk", "model_version": "11868bf2a942", "prediction": 1, "confidence": 0.6253, "latency_ms": 15.064}
+```
