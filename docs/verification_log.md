@@ -9,7 +9,7 @@ $ PYTHONPATH=. python tests/api_checks.py
 GET / -> 200
 GET /health -> 200
 GET /info -> 200
-POST /predict/eta -> 200 {'eta_minutes': 65.31147816136246, 'model_version': '6a9f3150e8c2'}
+POST /predict/eta -> 200 {'eta_minutes': 65.31147816136246, 'model_version': '6e2aa6acf8fd'}
 POST /predict/cancel-risk -> 200 {'cancel_probability': 0.20275431871414185, 'flag': False, 'threshold': 0.61, 'model_version': '11868bf2a942'}
 POST /support/ask -> 200 refused=False sources=['ZPOL-RF-02', 'ZPOL-PY-01', 'ZPOL-RF-03']
 POST /predict/eta with items=0 -> 422 (validation error)
@@ -48,8 +48,8 @@ INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 
 GET /health -> 200 {"status":"ok"}
-GET /info -> 200 {"models":{"eta":{"file":"models/eta_pipeline.joblib","version":"6a9f3150e8c2"},"cancel_risk":{"file":"models/cancel_pipeline.joblib","version":"11868bf2a942","threshold":0.61},"support_assistant":{"retrieval":"Chroma + BM25 hybrid","llm":"Qwen2.5-0.5B-Instruct (security check: Qwen2.5-1.5B-Instruct) or stub"}},"features":["distance_km","rider_load","items","order_value_inr","promo_used","hour_sin","hour_cos","is_peak","rest_freq","rating","avg_prep_min","price_tier","dist_x_rain","city","weather","payment_mode","cuisine","distance_band"]}
-POST /predict/eta -> 200 {"eta_minutes":65.31147816136246,"model_version":"6a9f3150e8c2"}
+GET /info -> 200 {"models":{"eta":{"file":"models/eta_pipeline.joblib","version":"6e2aa6acf8fd"},"cancel_risk":{"file":"models/cancel_pipeline.joblib","version":"11868bf2a942","threshold":0.61},"support_assistant":{"retrieval":"Chroma + BM25 hybrid","llm":"Qwen2.5-0.5B-Instruct (security check: Qwen2.5-1.5B-Instruct) or stub"}},"features":["distance_km","rider_load","items","order_value_inr","promo_used","hour_sin","hour_cos","is_peak","rest_freq","rating","avg_prep_min","price_tier","dist_x_rain","city","weather","payment_mode","cuisine","distance_band"]}
+POST /predict/eta -> 200 {"eta_minutes":65.31147816136246,"model_version":"6e2aa6acf8fd"}
 POST /predict/cancel-risk -> 200 {"cancel_probability":0.20275431871414185,"flag":false,"threshold":0.61,"model_version":"11868bf2a942"}
 (all four calls returned 200; the server was then stopped)
 ```

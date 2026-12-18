@@ -166,4 +166,4 @@ By distance band (cut points 2 km and 5 km); test orders with missing distance a
 
 ## 8. Artefact
 
-`models/eta_pipeline.joblib` (0.003 MB, saved with compress=3), SHA-256 `6a9f3150e8c246d9d1ad099d3b4298fb780e4f0fc19296b1dc9c7dbd97136235`. It reloads and predicts rows of data/test.csv. A model file must never be loaded from an untrusted source, because unpickling can run arbitrary code.
+`models/eta_pipeline.joblib` (0.003 MB, saved with compress=3), SHA-256 `6e2aa6acf8fd0bc1482285fd845212d125d21f6ed830c2daab559834d66b6bff`. It reloads and predicts rows of data/test.csv. A model file must never be loaded from an untrusted source, because unpickling can run arbitrary code.
